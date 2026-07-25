@@ -82,6 +82,9 @@ export default function Boards({
   const patch = (p: Partial<BoardsView>) => setView((prev) => ({ ...(prev ?? DEFAULT_VIEW), ...p }))
   const [picker, setPicker] = useState<Picker>(null)
   const [rows, setRows] = useState<LbRow[] | null>(null)
+  // True when the weekly window was empty and we fell back to the all-time board, so a
+  // quiet week never renders as a ghost town. Drives the banner and the week/all-time labels.
+  const [allTime, setAllTime] = useState(false)
   const [favs, setFavs] = useState<Favorite[]>([])
 
   useEffect(() => {
@@ -145,7 +148,22 @@ export default function Boards({
     }
     let alive = true
     setRows(null)
-    getLeaderboard(scope, id, 'week').then((r) => alive && setRows(r))
+    setAllTime(false)
+    ;(async () => {
+      const week = await getLeaderboard(scope, id, 'week')
+      if (!alive) return
+      if (week.length > 0) {
+        setRows(week)
+        return
+      }
+      // Nobody checked in this week: fall back to the all-time board so the screen still
+      // shows champions. Only flag `allTime` when there's actually history to show, else
+      // let the genuine "no check-ins ever" empty state render.
+      const all = await getLeaderboard(scope, id, 'all')
+      if (!alive) return
+      setRows(all)
+      setAllTime(all.length > 0)
+    })()
     return () => {
       alive = false
     }
@@ -252,8 +270,8 @@ export default function Boards({
               {isFav ? t('boards.saved') : t('boards.save')}
             </button>
           )}
-          <div style={mono(10, { letterSpacing: '.1em', textTransform: 'uppercase', color: C.greenText })}>
-            {t('boards.liveTag')}
+          <div style={mono(10, { letterSpacing: '.1em', textTransform: 'uppercase', color: allTime ? C.muted : C.greenText })}>
+            {t(allTime ? 'boards.liveTagAll' : 'boards.liveTag')}
           </div>
         </div>
       </div>
@@ -274,6 +292,28 @@ export default function Boards({
         </div>
       ) : (
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 7 }}>
+          {allTime && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                background: C.sun,
+                border: `2px solid ${C.ink}`,
+                borderRadius: 12,
+                padding: '10px 14px',
+                marginBottom: 5,
+              }}
+            >
+              <Crown size={20} fill={C.ink} />
+              <div style={{ minWidth: 0 }}>
+                <div style={display(14, { lineHeight: 1.05, color: C.ink })}>{t('boards.emptyWeekTitle')}</div>
+                <div style={mono(10, { letterSpacing: '.08em', textTransform: 'uppercase', color: C.ink, marginTop: 3, opacity: 0.75 })}>
+                  {t('boards.emptyWeekSub')}
+                </div>
+              </div>
+            </div>
+          )}
           {rows.map((r, i) => {
             const name = r.displayName ?? 'hunter'
             const you = name === handle
@@ -289,7 +329,7 @@ export default function Boards({
                     {you ? t('boards.you', { handle }) : t('boards.handle', { name })}
                   </span>
                   <span style={{ display: 'block', fontSize: 11, color: C.muted2 }}>
-                    {t('boards.checkinsWeek', { count: r.checkins })}
+                    {t(allTime ? 'boards.checkinsAll' : 'boards.checkinsWeek', { count: r.checkins })}
                   </span>
                 </span>
                 <span style={display(16)}>{r.points}</span>
