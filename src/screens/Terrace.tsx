@@ -32,6 +32,9 @@ export default function Terrace({
 }) {
   const { t } = useTranslation()
   const [board, setBoard] = useState<LbRow[] | null>(null)
+  // True when nobody checked in this week and we fell back to the all-time board, so a quiet
+  // week shows the last crown holder instead of "No crown yet". Mirrors Boards.tsx.
+  const [allTime, setAllTime] = useState(false)
   const [isFav, setIsFav] = useState(false)
   // Proactive proximity gate: watch the user's location while this screen is open so the
   // check-in CTA reflects whether they can actually check in - no tap-then-fail surprise.
@@ -43,7 +46,22 @@ export default function Terrace({
   useEffect(() => {
     let alive = true
     setBoard(null)
-    getLeaderboard('terrace', terrace.id, 'week').then((r) => alive && setBoard(r))
+    setAllTime(false)
+    ;(async () => {
+      const week = await getLeaderboard('terrace', terrace.id, 'week')
+      if (!alive) return
+      if (week.length > 0) {
+        setBoard(week)
+        return
+      }
+      // Nobody claimed the crown this week: fall back to the all-time holder so the card
+      // shows who last held it rather than an empty "No crown yet". Flag allTime only when
+      // there's real history, else let the genuine empty state render.
+      const all = await getLeaderboard('terrace', terrace.id, 'all')
+      if (!alive) return
+      setBoard(all)
+      setAllTime(all.length > 0)
+    })()
     if (token) getFavorites(token).then((fs) => alive && setIsFav(fs.some((f) => f.kind === 'terrace' && f.ref === terrace.id)))
     return () => {
       alive = false
@@ -279,10 +297,10 @@ export default function Terrace({
               <Crown size={20} fill={C.ink} />
               <Avatar name={board[0].displayName ?? '?'} src={board[0].avatarUrl} size={30} />
               <div style={{ flex: 1, fontWeight: 800, fontSize: 14 }}>
-                {t('terrace.rulesThisTerrace', { name: board[0].displayName })}
+                {t(allTime ? 'terrace.lastHeldTerrace' : 'terrace.rulesThisTerrace', { name: board[0].displayName })}
               </div>
               <div style={mono(11)}>
-                {board[0].checkins} · 7d
+                {board[0].checkins} · {allTime ? t('terrace.crownTagAll') : '7d'}
               </div>
             </button>
             {board.slice(1, 4).map((r, i) => (
@@ -304,7 +322,7 @@ export default function Terrace({
                 <span style={{ width: 14, textAlign: 'center', ...mono(12, { color: C.muted }) }}>{i + 2}</span>
                 <Avatar name={r.displayName ?? '?'} src={r.avatarUrl} size={26} />
                 <span style={{ flex: 1, fontWeight: 700, fontSize: 13 }}>@{r.displayName}</span>
-                <span style={mono(11, { color: C.muted2 })}>{r.checkins} · 7d</span>
+                <span style={mono(11, { color: C.muted2 })}>{r.checkins} · {allTime ? t('terrace.crownTagAll') : '7d'}</span>
               </button>
             ))}
           </div>

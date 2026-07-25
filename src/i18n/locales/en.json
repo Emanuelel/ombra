@@ -136,6 +136,8 @@
     "shadedAWhile": "shaded for a while yet",
     "findShadier": "find a shadier spot nearby",
     "rulesThisTerrace": "@{{name}} rules this terrace",
+    "lastHeldTerrace": "@{{name}} last held this crown",
+    "crownTagAll": "all-time",
     "noCrownYet": "No crown yet. Claim it",
     "worth": "THIS CHECK-IN IS WORTH",
     "points": "+{{points}} pts",

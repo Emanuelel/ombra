@@ -136,6 +136,8 @@
     "shadedAWhile": "con sombra un buen rato aún",
     "findShadier": "busca un sitio con más sombra cerca",
     "rulesThisTerrace": "@{{name}} manda en esta terraza",
+    "lastHeldTerrace": "@{{name}} tuvo la última corona",
+    "crownTagAll": "histórico",
     "noCrownYet": "Aún sin corona. Reclámala",
     "worth": "ESTE CHECK-IN VALE",
     "points": "+{{points}} pts",
