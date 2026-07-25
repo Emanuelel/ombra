@@ -136,6 +136,8 @@
     "shadedAWhile": "amb ombra una bona estona encara",
     "findShadier": "busca un lloc amb més ombra a prop",
     "rulesThisTerrace": "@{{name}} mana en aquesta terrassa",
+    "lastHeldTerrace": "@{{name}} va tenir l'última corona",
+    "crownTagAll": "històric",
     "noCrownYet": "Encara sense corona. Reclama-la",
     "worth": "AQUEST CHECK-IN VAL",
     "points": "+{{points}} pts",
